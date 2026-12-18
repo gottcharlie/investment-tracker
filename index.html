@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f7fa" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="投资记录" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-180.png" />
+  <title>个人投资记录本</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --border: #e4e7ec;
+      --text: #101828;
+      --muted: #667085;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --radius: 10px;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .pos { color: var(--red); }
+    .neg { color: var(--green); }
+
+    /* Header */
+    .topbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+    .sync-pill {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #9ca3af; }
+    .sync-pill.synced { background: var(--green-soft); border-color: #a7f3d0; color: var(--green); }
+    .sync-pill.synced .sync-dot { background: var(--green); }
+    .sync-pill.warn { background: var(--amber-soft); border-color: #fde68a; color: var(--amber); }
+    .sync-pill.warn .sync-dot { background: var(--amber); }
+
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, input, textarea {
+      font: inherit;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 10px;
+      background: #fff;
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+    button {
+      font: inherit;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    button:hover { background: #f9fafb; border-color: #d0d5dd; }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+    button.ghost:hover { background: var(--bg); color: var(--text); }
+    button.danger { color: var(--red); }
+    button.danger:hover { background: var(--red-soft); border-color: #fecaca; }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+
+    /* Container */
+    .container { max-width: 1320px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .kpi-val { font-size: 23px; font-weight: 700; margin: 6px 0 4px; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Visual Summary Grid */
+    .viz-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .viz-title { font-size: 14px; font-weight: 600; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .bar-list { display: flex; flex-direction: column; gap: 10px; }
+    .bar-row-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+    .bar-track { height: 8px; background: #f2f4f7; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    .donut-wrap { display: flex; align-items: center; gap: 18px; }
+    .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 13px; gap: 8px; }
+    .legend-left { display: flex; align-items: center; gap: 7px; }
+    .dot { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+
+    .currency-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+    .ccy-box { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .ccy-code { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .ccy-amt { font-size: 16px; font-weight: 650; margin-top: 2px; }
+    .ccy-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 7px;
+      color: var(--muted);
+      font-weight: 550;
+    }
+    .tab-btn.active { background: var(--primary-soft); color: var(--primary); }
+
+    /* Filter Bar */
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .filters select, .filters input { font-size: 13px; padding: 5px 9px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 550;
+      white-space: nowrap;
+      background: #fafbfc;
+    }
+    td { padding: 10px 10px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafcff; }
+    th.right, td.right { text-align: right; }
+
+    /* Drag & Drop Reorder */
+    .drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #98a2b3;
+      cursor: grab;
+      padding: 2px 6px 2px 0;
+      user-select: none;
+      font-size: 14px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .drag-handle:hover { color: var(--text); }
+    [data-drag-id].dragging { opacity: 0.45; }
+    tr[data-drag-id].drag-over-top td { box-shadow: inset 0 2px 0 0 var(--primary); }
+    tr[data-drag-id].drag-over-bottom td { box-shadow: inset 0 -2px 0 0 var(--primary); }
+    .list-item[data-drag-id].drag-over-top { box-shadow: inset 0 2px 0 0 var(--primary); }
+    .list-item[data-drag-id].drag-over-bottom { box-shadow: inset 0 -2px 0 0 var(--primary); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 550;
+      background: #f2f4f7;
+      color: #344054;
+      white-space: nowrap;
+    }
+    .badge.buy { background: var(--primary-soft); color: var(--primary); }
+    .badge.sell { background: var(--amber-soft); color: var(--amber); }
+    .badge.div { background: var(--red-soft); color: var(--red); }
+
+    /* Settings Grid */
+    .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f2f5;
+      gap: 10px;
+    }
+    .list-item:last-child { border-bottom: none; }
+
+    /* Subtle Manual Price Update footer */
+    .subtle-footer {
+      margin-top: 22px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 38px 20px; color: var(--muted); }
+    .empty p { margin: 6px 0 14px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 24, 40, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 40px rgba(16, 24, 40, 0.2);
+      padding: 20px 22px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 16px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row { display: flex; flex-direction: column; gap: 4px; }
+    .form-row.full { grid-column: 1 / -1; }
+    .form-row label { font-size: 12.5px; font-weight: 550; color: #344054; }
+    .form-hint { font-size: 11.5px; color: var(--muted); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+    .hidden { display: none !important; }
+
+    /* Mobile adaptation */
+    html { -webkit-text-size-adjust: 100%; }
+    body { overflow-x: hidden; }
+    button, select, input { font-size: 16px; }
+    .topbar {
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .brand { min-width: 0; flex: 1 1 auto; }
+    .brand h1 { font-size: 17px; line-height: 1.25; }
+    .topbar .actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+    .topbar .actions > label {
+      grid-column: 1 / -1;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar .actions select,
+    .topbar .actions button { width: 100%; min-height: 42px; }
+    .topbar .actions .primary { grid-column: span 1; }
+    .container { padding: 12px 12px max(24px, env(safe-area-inset-bottom)); }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi-card, .card { padding: 14px; border-radius: 14px; }
+    .kpi-val { font-size: 18px; }
+    .viz-grid { grid-template-columns: 1fr; gap: 12px; }
+    .tabs-bar { align-items: stretch; gap: 10px; }
+    .tabs { width: 100%; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn { white-space: nowrap; min-height: 40px; }
+    #tabToolbar { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+    #tabToolbar .actions { flex-wrap: wrap; }
+    .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .filters input, .filters select { width: 100%; min-height: 42px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { min-width: 720px; }
+    .settings-grid { grid-template-columns: 1fr; }
+    .form-grid { grid-template-columns: 1fr; gap: 10px; }
+    .modal-backdrop { padding: 12px; align-items: flex-end; }
+    .modal {
+      width: 100%;
+      max-height: calc(100dvh - 24px);
+      overflow-y: auto;
+      border-radius: 18px 18px 12px 12px;
+      padding: 18px 16px max(16px, env(safe-area-inset-bottom));
+    }
+    .modal-foot { position: sticky; bottom: -16px; background: var(--card); padding-top: 12px; }
+    .modal-foot button { min-height: 44px; flex: 1; }
+    .subtle-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .subtle-footer > div:last-child { width: 100%; justify-content: space-between; gap: 8px; }
+    .donut-wrap { flex-direction: column; align-items: flex-start; }
+    .currency-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    @media (max-width: 420px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .filters { grid-template-columns: 1fr; }
+      .currency-cards { grid-template-columns: 1fr; }
+      .topbar .actions { grid-template-columns: 1fr 1fr; }
+      .topbar .actions > label { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>个人投资记录本</h1>
+    <span id="syncPill" class="sync-pill" title="数据持久化状态">
+      <span class="sync-dot"></span>
+      <span id="syncText">本地缓存</span>
+    </span>
+  </div>
+
+  <div class="actions">
+    <label style="font-size:12.5px; color:var(--muted); display:flex; align-items:center; gap:6px;">
+      汇总币种
+      <select id="baseCurrencySelect" title="选择折算估算总资产的单一币种"></select>
+    </label>
+    <button id="btnFxRates" type="button">汇率设置</button>
+    <button id="btnImport" type="button">导入 JSON</button>
+    <button id="btnExport" type="button">导出 JSON</button>
+    <input id="fileImportInput" type="file" accept=".json,application/json" class="hidden" />
+    <button id="btnAddHolding" type="button" class="primary">+ 添加持仓</button>
+    <button id="btnAddTx" type="button" class="primary">+ 记交易</button>
+  </div>
+</header>
+
+<main class="container">
+  <!-- KPI Summary -->
+  <section id="kpiSection" class="kpi-grid"></section>
+
+  <!-- Visual Summary -->
+  <section id="vizSection" class="viz-grid"></section>
+
+  <!-- Workspace Card -->
+  <section class="card">
+    <div class="tabs-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="holdings">持仓与摊薄成本</button>
+        <button class="tab-btn" data-tab="transactions">交易流水</button>
+        <button class="tab-btn" data-tab="settings">账户与分类</button>
+      </div>
+      <div id="tabToolbar" class="actions"></div>
+    </div>
+
+    <!-- Tab: Holdings -->
+    <div id="tab-holdings">
+      <div class="filters" id="holdingFilters"></div>
+      <div class="table-wrap" id="holdingsTableWrap"></div>
+    </div>
+
+    <!-- Tab: Transactions -->
+    <div id="tab-transactions" class="hidden">
+      <div class="filters" id="txFilters"></div>
+      <div class="table-wrap" id="txTableWrap"></div>
+    </div>
+
+    <!-- Tab: Settings -->
+    <div id="tab-settings" class="hidden">
+      <div class="settings-grid" id="settingsWrap"></div>
+    </div>
+
+    <!-- Subtle, non-prominent manual valuation footer -->
+    <div class="subtle-footer">
+      <span>数据仅保存在当前浏览器本地缓存中；清除浏览器数据前，请先导出 JSON 备份。</span>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="toggleValuation" />
+          <span>显示参考市值与未实现收益</span>
+        </label>
+        <button type="button" class="ghost sm" id="btnManualPrices">定期更新现价…</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Modal Container -->
+<div id="modalBackdrop" class="modal-backdrop">
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const CURRENCIES = {
+    CNY: { symbol: '¥', name: '人民币' },
+    USD: { symbol: '$', name: '美元' },
+    HKD: { symbol: 'HK$', name: '港币' },
+    EUR: { symbol: '€', name: '欧元' },
+    JPY: { symbol: '¥', name: '日元' },
+    SGD: { symbol: 'S$', name: '新加坡元' }
+  };
+
+  const MARKETS = [
+    { name: '美股', defaultCcy: 'USD', color: '#2563eb' },
+    { name: '港股', defaultCcy: 'HKD', color: '#0ea5e9' },
+    { name: 'A股', defaultCcy: 'CNY', color: '#ef4444' },
+    { name: '公募基金', defaultCcy: 'CNY', color: '#10b981' },
+    { name: '其他', defaultCcy: 'CNY', color: '#6b7280' }
+  ];
+
+  const STORAGE_KEY = 'investment_tracker_data_v1';
+
+  const DEFAULT_DATA = () => ({
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    settings: {
+      baseCurrency: 'CNY',
+      fxRatesToCNY: { CNY: 1, USD: 7.25, HKD: 0.93, EUR: 7.85, JPY: 0.048, SGD: 5.40 },
+      showValuation: false,
+      showClosedPositions: false
+    },
+    purposes: [
+      { id: 'pur_cashflow', name: '现金流类', color: '#0ea5e9' },
+      { id: 'pur_growth', name: '长期增长类', color: '#8b5cf6' },
+      { id: 'pur_core', name: '稳健配置类', color: '#10b981' }
+    ],
+    accounts: [],
+    holdings: [],
+    transactions: []
+  });
+
+  // State
+  let state = DEFAULT_DATA();
+  let activeTab = 'holdings';
+  let filters = {
+    hAccount: 'ALL', hMarket: 'ALL', hCurrency: 'ALL', hPurpose: 'ALL', hSearch: '',
+    tAccount: 'ALL', tType: 'ALL', tSearch: ''
+  };
+
+  // Helpers
+  const uid = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const round4 = (n) => Math.round((Number(n) + Number.EPSILON) * 10000) / 10000;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const todayStr = () => new Date().toISOString().slice(0, 10);
+
+  function fmtMoney(val, ccy = state.settings.baseCurrency, digits = 2) {
+    const num = Number(val) || 0;
+    const sym = CURRENCIES[ccy]?.symbol || `${ccy} `;
+    const sign = num < 0 ? '-' : '';
+    const abs = Math.abs(num).toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    return `${sign}${sym}${abs}`;
+  }
+
+  function fmtQty(val) {
+    const n = Number(val) || 0;
+    return Number.isInteger(n) ? n.toLocaleString('zh-CN') : round4(n).toLocaleString('zh-CN', { maximumFractionDigits: 4 });
+  }
+
+  function convertCcy(amount, fromCcy, toCcy = state.settings.baseCurrency) {
+    if (fromCcy === toCcy) return Number(amount) || 0;
+    const rates = state.settings.fxRatesToCNY;
+    const rFrom = Number(rates[fromCcy]) || 1;
+    const rTo = Number(rates[toCcy]) || 1;
+    return ((Number(amount) || 0) * rFrom) / rTo;
+  }
+
+  function setSyncStatus(mode, text) {
+    const pill = document.getElementById('syncPill');
+    const txt = document.getElementById('syncText');
+    pill.className = 'sync-pill' + (mode === 'synced' ? ' synced' : mode === 'warn' ? ' warn' : '');
+    txt.textContent = text;
+  }
+
+  // Persistence: browser localStorage only
+  function initStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) state = normalizeData(JSON.parse(raw));
+    } catch (_) {
+      console.warn('无法读取本地缓存，已使用默认数据。');
+    }
+    setSyncStatus('', '浏览器本地缓存');
+    render();
+  }
+
+  function normalizeData(raw) {
+    const def = DEFAULT_DATA();
+    return {
+      version: 1,
+      updatedAt: raw.updatedAt || def.updatedAt,
+      settings: {
+        baseCurrency: raw.settings?.baseCurrency || 'CNY',
+        fxRatesToCNY: { ...def.settings.fxRatesToCNY, ...(raw.settings?.fxRatesToCNY || {}) },
+        showValuation: Boolean(raw.settings?.showValuation),
+        showClosedPositions: Boolean(raw.settings?.showClosedPositions)
+      },
+      purposes: Array.isArray(raw.purposes) && raw.purposes.length ? raw.purposes : def.purposes,
+      accounts: Array.isArray(raw.accounts) ? raw.accounts : [],
+      holdings: Array.isArray(raw.holdings) ? raw.holdings : [],
+      transactions: Array.isArray(raw.transactions) ? raw.transactions : []
+    };
+  }
+
+  function saveData() {
+    state.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setSyncStatus('', '已保存到浏览器本地缓存');
+    } catch (err) {
+      setSyncStatus('warn', '本地缓存写入失败，请导出 JSON 备份');
+      console.error(err);
+    }
+  }
+
+  // Core Financial Calculations
+  function computeHoldingStats(holding) {
+    const txs = state.transactions
+      .filter(t => t.holdingId === holding.id)
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+    let shares = 0;
+    let totalBuyCost = 0;
+    let totalSellProceeds = 0;
+    let remainingCostBasis = 0;
+    let realizedTradingPnl = 0;
+    let totalGrossDividend = 0;
+    let totalDividendTax = 0;
+    let totalNetDividend = 0;
+
+    for (const tx of txs) {
+      if (tx.type === 'BUY') {
+        const qty = Number(tx.shares) || 0;
+        const cost = qty * (Number(tx.price) || 0) + (Number(tx.fee) || 0);
+        shares += qty;
+        totalBuyCost += cost;
+        remainingCostBasis += cost;
+      } else if (tx.type === 'SELL') {
+        const qty = Number(tx.shares) || 0;
+        const proceeds = qty * (Number(tx.price) || 0) - (Number(tx.fee) || 0);
+        const avgCost = shares > 0 ? remainingCostBasis / shares : 0;
+        const costRemoved = qty >= shares - 1e-8 ? remainingCostBasis : avgCost * qty;
+        realizedTradingPnl += proceeds - costRemoved;
+        remainingCostBasis = Math.max(0, remainingCostBasis - costRemoved);
+        shares = Math.max(0, shares - qty);
+        if (shares < 1e-8) { shares = 0; remainingCostBasis = 0; }
+        totalSellProceeds += proceeds;
+      } else if (tx.type === 'DIVIDEND') {
+        totalGrossDividend += Number(tx.grossAmount) || 0;
+        totalDividendTax += Number(tx.taxAmount) || 0;
+        totalNetDividend += Number(tx.netAmount) || 0;
+      }
+    }
+
+    const avgUnitCost = shares > 0 ? remainingCostBasis / shares : 0;
+    // Diluted total cost: total cash invested minus sales proceeds minus net dividends received
+    const dilutedTotalCost = totalBuyCost - totalSellProceeds - totalNetDividend;
+    const dilutedUnitCost = shares > 0 ? dilutedTotalCost / shares : null;
+
+    const hasManualPrice = holding.manualPrice !== null && holding.manualPrice !== '' && !isNaN(Number(holding.manualPrice));
+    const manualPrice = hasManualPrice ? Number(holding.manualPrice) : null;
+    const marketValue = (shares > 0 && manualPrice !== null) ? shares * manualPrice : null;
+    const unrealizedVsAvg = marketValue !== null ? marketValue - remainingCostBasis : null;
+    const unrealizedVsDiluted = marketValue !== null ? marketValue - dilutedTotalCost : null;
+
+    return {
+      txCount: txs.length,
+      shares,
+      totalBuyCost,
+      totalSellProceeds,
+      remainingCostBasis,
+      avgUnitCost,
+      realizedTradingPnl,
+      totalGrossDividend,
+      totalDividendTax,
+      totalNetDividend,
+      dilutedTotalCost,
+      dilutedUnitCost,
+      manualPrice,
+      marketValue,
+      unrealizedVsAvg,
+      unrealizedVsDiluted
+    };
+  }
+
+  function computePortfolioSummary() {
+    const base = state.settings.baseCurrency;
+    const byCurrency = {};
+    const byPurpose = {};
+    const byMarket = {};
+    const byAccount = {};
+
+    let totalGrossCostBase = 0;
+    let totalDilutedCostBase = 0;
+    let totalNetDividendBase = 0;
+    let totalTaxBase = 0;
+    let totalRealizedBase = 0;
+    let totalMarketValBase = 0;
+    let pricedActiveCount = 0;
+    let activeHoldingsCount = 0;
+
+    const enrichedHoldings = state.holdings.map(h => {
+      const stats = computeHoldingStats(h);
+      const account = state.accounts.find(a => a.id === h.accountId);
+      const purpose = state.purposes.find(p => p.id === h.purposeId);
+      return { ...h, stats, account, purpose };
+    });
+
+    for (const item of enrichedHoldings) {
+      const { stats, currency, market, purposeId, accountId } = item;
+      const isActive = stats.shares > 0;
+      if (isActive) activeHoldingsCount++;
+
+      // Currency bucket
+      if (!byCurrency[currency]) {
+        byCurrency[currency] = {
+          currency, grossCost: 0, dilutedCost: 0, netDividend: 0,
+          realizedPnl: 0, marketValue: 0, hasValuation: false
+        };
+      }
+      if (isActive) {
+        byCurrency[currency].grossCost += stats.remainingCostBasis;
+        byCurrency[currency].dilutedCost += stats.dilutedTotalCost;
+        if (stats.marketValue !== null) {
+          byCurrency[currency].marketValue += stats.marketValue;
+          byCurrency[currency].hasValuation = true;
+        }
+      }
+      byCurrency[currency].netDividend += stats.totalNetDividend;
+      byCurrency[currency].realizedPnl += stats.realizedTradingPnl;
+
+      // Base currency conversions
+      const grossCostBase = isActive ? convertCcy(stats.remainingCostBasis, currency, base) : 0;
+      const dilutedCostBase = isActive ? convertCcy(stats.dilutedTotalCost, currency, base) : 0;
+      const netDivBase = convertCcy(stats.totalNetDividend, currency, base);
+      const taxBase = convertCcy(stats.totalDividendTax, currency, base);
+      const realizedBase = convertCcy(stats.realizedTradingPnl, currency, base);
+
+      totalGrossCostBase += grossCostBase;
+      totalDilutedCostBase += dilutedCostBase;
+      totalNetDividendBase += netDivBase;
+      totalTaxBase += taxBase;
+      totalRealizedBase += realizedBase;
+
+      if (isActive) {
+        if (stats.marketValue !== null) {
+          totalMarketValBase += convertCcy(stats.marketValue, currency, base);
+          pricedActiveCount++;
+        } else {
+          // Fallback to remainingCostBasis when estimating total market value if unpriced
+          totalMarketValBase += grossCostBase;
+        }
+      }
+
+      // Purpose bucket (active positions cost + cumulative dividend)
+      if (!byPurpose[purposeId]) {
+        const pObj = item.purpose || { id: purposeId, name: '未分类', color: '#9ca3af' };
+        byPurpose[purposeId] = { ...pObj, costBase: 0, dilutedBase: 0, netDivBase: 0, count: 0 };
+      }
+      if (isActive) {
+        byPurpose[purposeId].costBase += grossCostBase;
+        byPurpose[purposeId].dilutedBase += dilutedCostBase;
+        byPurpose[purposeId].count++;
+      }
+      byPurpose[purposeId].netDivBase += netDivBase;
+
+      // Market bucket
+      if (!byMarket[market]) {
+        const mObj = MARKETS.find(m => m.name === market) || { name: market, color: '#6b7280' };
+        byMarket[market] = { ...mObj, costBase: 0, dilutedBase: 0, netDivBase: 0, count: 0 };
+      }
+      if (isActive) {
+        byMarket[market].costBase += grossCostBase;
+        byMarket[market].dilutedBase += dilutedCostBase;
+        byMarket[market].count++;
+      }
+      byMarket[market].netDivBase += netDivBase;
+
+      // Account bucket
+      if (!byAccount[accountId]) {
+        const aObj = item.account || { id: accountId, name: '未知账户', dividendTaxRate: 0 };
+        byAccount[accountId] = { ...aObj, costBase: 0, netDivBase: 0, taxBase: 0 };
+      }
+      if (isActive) byAccount[accountId].costBase += grossCostBase;
+      byAccount[accountId].netDivBase += netDivBase;
+      byAccount[accountId].taxBase += taxBase;
+    }
+
+    return {
+      enrichedHoldings,
+      activeHoldingsCount,
+      pricedActiveCount,
+      totalGrossCostBase,
+      totalDilutedCostBase,
+      totalNetDividendBase,
+      totalTaxBase,
+      totalRealizedBase,
+      totalMarketValBase,
+      byCurrency: Object.values(byCurrency),
+      byPurpose: Object.values(byPurpose),
+      byMarket: Object.values(byMarket),
+      byAccount: Object.values(byAccount)
+    };
+  }
+
+  // Rendering
+  function render() {
+    renderHeaderControls();
+    const summary = computePortfolioSummary();
+    renderKPIs(summary);
+    renderVisuals(summary);
+    renderTabToolbar();
+    if (activeTab === 'holdings') renderHoldingsTab(summary);
+    else if (activeTab === 'transactions') renderTransactionsTab();
+    else if (activeTab === 'settings') renderSettingsTab(summary);
+    document.getElementById('toggleValuation').checked = state.settings.showValuation;
+  }
+
+  function renderHeaderControls() {
+    const sel = document.getElementById('baseCurrencySelect');
+    sel.innerHTML = Object.entries(CURRENCIES)
+      .map(([code, info]) => `<option value="${code}" ${code === state.settings.baseCurrency ? 'selected' : ''}>${code} (${info.name})</option>`)
+      .join('');
+  }
+
+  function renderKPIs(s) {
+    const base = state.settings.baseCurrency;
+    const savedByDiv = s.totalGrossCostBase - s.totalDilutedCostBase;
+    const showVal = state.settings.showValuation;
+
+    let cards = `
+      <div class="card">
+        <div class="kpi-label"><span>当前持仓摊薄总成本 (${base})</span><span class="badge">股息冲减后</span></div>
+        <div class="kpi-val num">${fmtMoney(s.totalDilutedCostBase, base)}</div>
+        <div class="kpi-sub num">原始买入成本 ${fmtMoney(s.totalGrossCostBase, base)}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>累计税后股息 (${base})</span><span class="badge div">现金回流</span></div>
+        <div class="kpi-val num pos">${fmtMoney(s.totalNetDividendBase, base)}</div>
+        <div class="kpi-sub num">已扣预扣税 ${fmtMoney(s.totalTaxBase, base)}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>已实现买卖盈亏 (${base})</span></div>
+        <div class="kpi-val num ${s.totalRealizedBase >= 0 ? 'pos' : 'neg'}">${s.totalRealizedBase >= 0 ? '+' : ''}${fmtMoney(s.totalRealizedBase, base)}</div>
+        <div class="kpi-sub num">持仓摊薄净降额 ${fmtMoney(savedByDiv, base)}</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label"><span>投资组合覆盖</span></div>
+        <div class="kpi-val num">${s.activeHoldingsCount} <span style="font-size:14px; font-weight:500; color:var(--muted);">只持仓</span></div>
+        <div class="kpi-sub">${state.accounts.length} 个账户 · ${s.byCurrency.length} 种币种</div>
+      </div>
+    `;
+
+    if (showVal) {
+      const unrealBase = s.totalMarketValBase - s.totalGrossCostBase;
+      const totalGainVsDiluted = s.totalMarketValBase - s.totalDilutedCostBase;
+      cards += `
+        <div class="card" style="border-style:dashed;">
+          <div class="kpi-label"><span>估算参考总市值 (${base})</span><span class="badge">${s.pricedActiveCount}/${s.activeHoldingsCount} 已填现价</span></div>
+          <div class="kpi-val num">${fmtMoney(s.totalMarketValBase, base)}</div>
+          <div class="kpi-sub num">vs买入成本 <span class="${unrealBase >= 0 ? 'pos' : 'neg'}">${unrealBase >= 0 ? '+' : ''}${fmtMoney(unrealBase, base)}</span> · vs摊薄 <span class="${totalGainVsDiluted >= 0 ? 'pos' : 'neg'}">${totalGainVsDiluted >= 0 ? '+' : ''}${fmtMoney(totalGainVsDiluted, base)}</span></div>
+        </div>
+      `;
+    }
+    document.getElementById('kpiSection').innerHTML = cards;
+  }
+
+  function buildDonutSVG(items, total) {
+    if (!total || total <= 0) {
+      return `<svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="40" fill="none" stroke="#eef0f3" stroke-width="16"/></svg>`;
+    }
+    const r = 40, c = 2 * Math.PI * r;
+    let offset = 0;
+    const circles = items.filter(i => i.val > 0).map(i => {
+      const dash = (i.val / total) * c;
+      const el = `<circle cx="55" cy="55" r="${r}" fill="none" stroke="${i.color}" stroke-width="16" stroke-dasharray="${dash} ${c - dash}" stroke-dashoffset="${-offset}" transform="rotate(-90 55 55)"/>`;
+      offset += dash;
+      return el;
+    }).join('');
+    return `<svg width="110" height="110" viewBox="0 0 110 110">${circles}</svg>`;
+  }
+
+  function renderVisuals(s) {
+    const base = state.settings.baseCurrency;
+    if (!state.holdings.length) {
+      document.getElementById('vizSection').innerHTML = `
+        <div class="card" style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          <div>
+            <strong>欢迎使用个人投资记录本</strong>
+            <div class="muted" style="font-size:13px;">先添加账户（可分别设置股息预扣税率）与持仓，或一键加载示例数据体验全部功能。</div>
+          </div>
+          <div class="actions">
+            <button type="button" id="btnLoadDemo">加载演示数据</button>
+            <button type="button" class="primary" onclick="window.__openAccountModal()">+ 新建账户</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btnLoadDemo')?.addEventListener('click', loadDemoData);
+      return;
+    }
+
+    // 1. Multi-currency summary
+    const ccyHtml = s.byCurrency.length ? s.byCurrency.map(c => {
+      const estBase = convertCcy(c.grossCost, c.currency, base);
+      return `
+        <div class="ccy-box">
+          <div class="ccy-code">${c.currency} (${CURRENCIES[c.currency]?.name || c.currency})</div>
+          <div class="ccy-amt num">${fmtMoney(c.grossCost, c.currency)}</div>
+          <div class="ccy-sub num">摊薄 ${fmtMoney(c.dilutedCost, c.currency)}</div>
+          <div class="ccy-sub num">税后股息 ${fmtMoney(c.netDividend, c.currency)}</div>
+          ${c.currency !== base ? `<div class="ccy-sub num">≈ ${fmtMoney(estBase, base)}</div>` : ''}
+        </div>
+      `;
+    }).join('') : '<div class="muted">暂无持仓币种数据</div>';
+
+    // 2. Purpose breakdown (donut)
+    const purposeItems = s.byPurpose
+      .filter(p => p.costBase > 0 || p.netDivBase > 0)
+      .map(p => ({ name: p.name, val: Math.max(0, p.costBase), div: p.netDivBase, color: p.color }));
+    const purposeTotal = purposeItems.reduce((a, b) => a + b.val, 0);
+    const purposeLegend = purposeItems.length ? purposeItems.map(p => {
+      const pct = purposeTotal > 0 ? ((p.val / purposeTotal) * 100).toFixed(1) : '0.0';
+      return `
+        <div class="legend-item">
+          <div class="legend-left"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span></div>
+          <div class="num"><strong>${pct}%</strong> <span class="muted">(${fmtMoney(p.val, base, 0)})</span></div>
+        </div>
+      `;
+    }).join('') : '<div class="muted">暂无数据</div>';
+
+    // 3. Market breakdown (bars)
+    const marketItems = s.byMarket.filter(m => m.costBase > 0 || m.netDivBase > 0).sort((a, b) => b.costBase - a.costBase);
+    const marketTotal = marketItems.reduce((a, b) => a + Math.max(0, b.costBase), 0);
+    const marketBars = marketItems.length ? marketItems.map(m => {
+      const pct = marketTotal > 0 ? Math.max(0, (m.costBase / marketTotal) * 100) : 0;
+      return `
+        <div>
+          <div class="bar-row-head">
+            <span>${esc(m.name)} <span class="muted">(${m.count}只)</span></span>
+            <span class="num">${fmtMoney(m.costBase, base, 0)} <span class="muted">${pct.toFixed(1)}%</span></span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${m.color}"></div></div>
+        </div>
+      `;
+    }).join('') : '<div class="muted">暂无数据</div>';
+
+    document.getElementById('vizSection').innerHTML = `
+      <div class="card">
+        <div class="viz-title"><span>分币种汇总</span><span class="muted" style="font-size:12px; font-weight:400;">折算参考 ${base}</span></div>
+        <div class="currency-cards">${ccyHtml}</div>
+      </div>
+      <div class="card">
+        <div class="viz-title"><span>投资目的分布</span><span class="muted" style="font-size:12px; font-weight:400;">按持仓买入成本</span></div>
+        <div class="donut-wrap">
+          ${buildDonutSVG(purposeItems, purposeTotal)}
+          <div class="donut-legend">${purposeLegend}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="viz-title"><span>市场配置分布</span><span class="muted" style="font-size:12px; font-weight:400;">按持仓买入成本</span></div>
+        <div class="bar-list">${marketBars}</div>
+      </div>
+    `;
+  }
+
+  function renderTabToolbar() {
+    const el = document.getElementById('tabToolbar');
+    if (activeTab === 'holdings') {
+      el.innerHTML = `
+        <label style="font-size:12.5px; color:var(--muted); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="toggleClosed" ${state.settings.showClosedPositions ? 'checked' : ''} />
+          显示已清仓
+        </label>
+      `;
+      document.getElementById('toggleClosed').addEventListener('change', (e) => {
+        state.settings.showClosedPositions = e.target.checked;
+        saveData();
+        render();
+      });
+    } else if (activeTab === 'settings') {
+      el.innerHTML = `
+        <button type="button" class="sm" onclick="window.__openAccountModal()">+ 添加账户</button>
+        <button type="button" class="sm" onclick="window.__openPurposeModal()">+ 添加投资目的</button>
+        <button type="button" class="sm danger" onclick="window.__clearAllData()">清空全部数据</button>
+      `;
+    } else {
+      el.innerHTML = '';
+    }
+  }
+
+  function renderHoldingsTab(s) {
+    renderHoldingsFilters(s);
+    renderHoldingsTable(s);
+  }
+
+  function renderHoldingsFilters(s) {
+    const filterEl = document.getElementById('holdingFilters');
+    filterEl.innerHTML = `
+      <select id="fhAcc">
+        <option value="ALL">全部账户</option>
+        ${state.accounts.map(a => `<option value="${a.id}" ${filters.hAccount === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
+      </select>
+      <select id="fhMkt">
+        <option value="ALL">全部市场</option>
+        ${MARKETS.map(m => `<option value="${m.name}" ${filters.hMarket === m.name ? 'selected' : ''}>${m.name}</option>`).join('')}
+      </select>
+      <select id="fhCcy">
+        <option value="ALL">全部币种</option>
+        ${Object.keys(CURRENCIES).map(c => `<option value="${c}" ${filters.hCurrency === c ? 'selected' : ''}>${c}</option>`).join('')}
+      </select>
+      <select id="fhPur">
+        <option value="ALL">全部投资目的</option>
+        ${state.purposes.map(p => `<option value="${p.id}" ${filters.hPurpose === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+      </select>
+      <input id="fhSearch" type="search" placeholder="搜索代码或名称…" value="${esc(filters.hSearch)}" />
+    `;
+    ['fhAcc', 'fhMkt', 'fhCcy', 'fhPur'].forEach(id => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const map = { fhAcc: 'hAccount', fhMkt: 'hMarket', fhCcy: 'hCurrency', fhPur: 'hPurpose' };
+        filters[map[id]] = e.target.value;
+        renderHoldingsTable(s);
+      });
+    });
+    document.getElementById('fhSearch').addEventListener('input', (e) => {
+      filters.hSearch = e.target.value.trim().toLowerCase();
+      renderHoldingsTable(s);
+    });
+  }
+
+  function renderHoldingsTable(s) {
+    const rows = s.enrichedHoldings.filter(item => {
+      const isClosed = item.stats.shares <= 0 && item.stats.txCount > 0;
+      if (!state.settings.showClosedPositions && isClosed) return false;
+      if (filters.hAccount !== 'ALL' && item.accountId !== filters.hAccount) return false;
+      if (filters.hMarket !== 'ALL' && item.market !== filters.hMarket) return false;
+      if (filters.hCurrency !== 'ALL' && item.currency !== filters.hCurrency) return false;
+      if (filters.hPurpose !== 'ALL' && item.purposeId !== filters.hPurpose) return false;
+      if (filters.hSearch) {
+        const hay = `${item.symbol} ${item.name}`.toLowerCase();
+        if (!hay.includes(filters.hSearch)) return false;
+      }
+      return true;
+    });
+
+    const wrap = document.getElementById('holdingsTableWrap');
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="empty"><p>暂无符合条件的持仓记录</p><button type="button" class="primary" onclick="window.__openHoldingModal()">+ 添加第一笔持仓</button></div>`;
+      return;
+    }
+
+    const showVal = state.settings.showValuation;
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>标的</th>
+            <th>账户 / 税率</th>
+            <th>市场 / 目的</th>
+            <th class="right">持仓数量</th>
+            <th class="right">买入均价</th>
+            <th class="right" title="(累计买入 - 累计卖出 - 累计税后股息) / 当前股数">摊薄成本价</th>
+            <th class="right">摊薄总成本</th>
+            <th class="right">累计税后股息</th>
+            ${showVal ? '<th class="right">参考现价</th><th class="right">参考市值</th><th class="right">未实现收益</th>' : ''}
+            <th class="right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(item => {
+            const st = item.stats;
+            const ccy = item.currency;
+            const pColor = item.purpose?.color || '#9ca3af';
+            const accText = item.account ? `${esc(item.account.name)} (${item.account.dividendTaxRate}%)` : '未知';
+            const qtyCell = st.shares > 0
+              ? fmtQty(st.shares)
+              : (st.txCount > 0 ? '<span class="badge">已清仓</span>' : '<span class="muted">待建仓</span>');
+            const valCells = showVal ? `
+              <td class="right num">${st.manualPrice !== null ? fmtMoney(st.manualPrice, ccy, 3) : '<span class="muted">未填</span>'}</td>
+              <td class="right num">${st.marketValue !== null ? fmtMoney(st.marketValue, ccy) : '—'}</td>
+              <td class="right num ${st.unrealizedVsAvg === null ? 'muted' : st.unrealizedVsAvg >= 0 ? 'pos' : 'neg'}">
+                ${st.unrealizedVsAvg !== null ? `${st.unrealizedVsAvg >= 0 ? '+' : ''}${fmtMoney(st.unrealizedVsAvg, ccy)}` : '—'}
+              </td>
+            ` : '';
+            return `
+              <tr data-drag-id="${item.id}" draggable="true">
+                <td>
+                  <div style="display:flex; align-items:center;">
+                    <span class="drag-handle" title="拖拽调整持仓顺序">⋮⋮</span>
+                    <div>
+                      <strong>${esc(item.symbol)}</strong>
+                      <div class="muted" style="font-size:12px;">${esc(item.name)} · ${ccy}</div>
+                    </div>
+                  </div>
+                </td>
+                <td><span style="font-size:12.5px;">${accText}</span></td>
+                <td>
+                  <span class="badge">${esc(item.market)}</span>
+                  <span class="badge" style="background:${pColor}18; color:${pColor};">${esc(item.purpose?.name || '未分类')}</span>
+                </td>
+                <td class="right num">${qtyCell}</td>
+                <td class="right num">${st.shares > 0 ? fmtMoney(st.avgUnitCost, ccy, 3) : '—'}</td>
+                <td class="right num ${st.dilutedUnitCost !== null && st.dilutedUnitCost <= 0 ? 'pos' : ''}">
+                  <strong>${st.dilutedUnitCost !== null ? fmtMoney(st.dilutedUnitCost, ccy, 3) : '—'}</strong>
+                </td>
+                <td class="right num">${fmtMoney(st.dilutedTotalCost, ccy)}</td>
+                <td class="right num pos">${st.totalNetDividend > 0 ? `+${fmtMoney(st.totalNetDividend, ccy)}` : '—'}</td>
+                ${valCells}
+                <td class="right" style="white-space:nowrap;">
+                  <button type="button" class="sm" onclick="window.__openTxModal('${item.id}')">+ 交易</button>
+                  <button type="button" class="sm ghost" onclick="window.__openHoldingModal('${item.id}')">编辑</button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+    bindDragReorder(wrap, () => state.holdings, () => render());
+  }
+
+  function bindDragReorder(container, getList, onDone) {
+    let draggedId = null;
+    let insertAfter = false;
+    let dragBlocked = false;
+
+    const clearMarkers = () => {
+      container.querySelectorAll('.drag-over-top, .drag-over-bottom').forEach(el => {
+        el.classList.remove('drag-over-top', 'drag-over-bottom');
+      });
+    };
+
+    container.querySelectorAll('[data-drag-id]').forEach(el => {
+      el.addEventListener('mousedown', (e) => {
+        dragBlocked = Boolean(e.target.closest('button, input, select, a'));
+      });
+
+      el.addEventListener('dragstart', (e) => {
+        if (dragBlocked) {
+          e.preventDefault();
+          return;
+        }
+        draggedId = el.dataset.dragId;
+        el.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', draggedId);
+      });
+
+      el.addEventListener('dragover', (e) => {
+        if (!draggedId || el.dataset.dragId === draggedId) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const rect = el.getBoundingClientRect();
+        insertAfter = e.clientY > rect.top + rect.height / 2;
+        clearMarkers();
+        el.classList.add(insertAfter ? 'drag-over-bottom' : 'drag-over-top');
+      });
+
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const targetId = el.dataset.dragId;
+        if (!draggedId || !targetId || draggedId === targetId) return;
+        const list = getList();
+        const fromIdx = list.findIndex(x => x.id === draggedId);
+        if (fromIdx === -1) return;
+        const [moved] = list.splice(fromIdx, 1);
+        let toIdx = list.findIndex(x => x.id === targetId);
+        if (toIdx === -1) {
+          list.splice(fromIdx, 0, moved);
+          return;
+        }
+        if (insertAfter) toIdx += 1;
+        list.splice(toIdx, 0, moved);
+        clearMarkers();
+        draggedId = null;
+        saveData();
+        onDone();
+      });
+
+      el.addEventListener('dragend', () => {
+        el.classList.remove('dragging');
+        clearMarkers();
+        draggedId = null;
+      });
+    });
+  }
+
+  function renderTransactionsTab() {
+    document.getElementById('txFilters').innerHTML = `
+      <select id="ftAcc">
+        <option value="ALL">全部账户</option>
+        ${state.accounts.map(a => `<option value="${a.id}" ${filters.tAccount === a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
+      </select>
+      <select id="ftType">
+        <option value="ALL">全部类型</option>
+        <option value="BUY" ${filters.tType === 'BUY' ? 'selected' : ''}>买入</option>
+        <option value="SELL" ${filters.tType === 'SELL' ? 'selected' : ''}>卖出</option>
+        <option value="DIVIDEND" ${filters.tType === 'DIVIDEND' ? 'selected' : ''}>股息分红</option>
+      </select>
+      <input id="ftSearch" type="search" placeholder="搜索标的或备注…" value="${esc(filters.tSearch)}" />
+    `;
+    document.getElementById('ftAcc').addEventListener('change', (e) => { filters.tAccount = e.target.value; renderTransactionsTable(); });
+    document.getElementById('ftType').addEventListener('change', (e) => { filters.tType = e.target.value; renderTransactionsTable(); });
+    document.getElementById('ftSearch').addEventListener('input', (e) => { filters.tSearch = e.target.value.trim().toLowerCase(); renderTransactionsTable(); });
+    renderTransactionsTable();
+  }
+
+  function renderTransactionsTable() {
+
+    const rows = state.transactions
+      .map(tx => {
+        const h = state.holdings.find(x => x.id === tx.holdingId);
+        const acc = h ? state.accounts.find(a => a.id === h.accountId) : null;
+        return { tx, h, acc };
+      })
+      .filter(({ tx, h }) => {
+        if (!h) return false;
+        if (filters.tAccount !== 'ALL' && h.accountId !== filters.tAccount) return false;
+        if (filters.tType !== 'ALL' && tx.type !== filters.tType) return false;
+        if (filters.tSearch) {
+          const hay = `${h.symbol} ${h.name} ${tx.note || ''}`.toLowerCase();
+          if (!hay.includes(filters.tSearch)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.tx.date.localeCompare(a.tx.date) || b.tx.id.localeCompare(a.tx.id));
+
+    const wrap = document.getElementById('txTableWrap');
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="empty"><p>暂无交易流水</p><button type="button" class="primary" onclick="window.__openTxModal()">+ 记录一笔交易</button></div>`;
+      return;
+    }
+
+    const typeMeta = {
+      BUY: { label: '买入', cls: 'buy' },
+      SELL: { label: '卖出', cls: 'sell' },
+      DIVIDEND: { label: '股息', cls: 'div' }
+    };
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>类型</th>
+            <th>标的</th>
+            <th>账户</th>
+            <th class="right">数量</th>
+            <th class="right">成交价 / 税前</th>
+            <th class="right">手续费 / 预扣税</th>
+            <th class="right">净发生额</th>
+            <th>备注</th>
+            <th class="right">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(({ tx, h, acc }) => {
+            const tm = typeMeta[tx.type] || { label: tx.type, cls: '' };
+            const ccy = h.currency;
+            const isDiv = tx.type === 'DIVIDEND';
+            return `
+              <tr>
+                <td class="num">${esc(tx.date)}</td>
+                <td><span class="badge ${tm.cls}">${tm.label}</span></td>
+                <td><strong>${esc(h.symbol)}</strong> <span class="muted">${esc(h.name)}</span></td>
+                <td>${esc(acc?.name || '—')}</td>
+                <td class="right num">${isDiv ? '—' : fmtQty(tx.shares)}</td>
+                <td class="right num">${isDiv ? fmtMoney(tx.grossAmount, ccy) : fmtMoney(tx.price, ccy, 3)}</td>
+                <td class="right num muted">${isDiv ? fmtMoney(tx.taxAmount, ccy) : fmtMoney(tx.fee || 0, ccy)}</td>
+                <td class="right num ${isDiv ? 'pos' : ''}"><strong>${fmtMoney(tx.netAmount, ccy)}</strong></td>
+                <td class="muted">${esc(tx.note || '')}</td>
+                <td class="right" style="white-space:nowrap;">
+                  <button type="button" class="sm ghost" onclick="window.__openTxModal('${h.id}', '${tx.id}')">编辑</button>
+                  <button type="button" class="sm ghost danger" onclick="window.__deleteTx('${tx.id}')">删除</button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderSettingsTab(s) {
+    const accHtml = state.accounts.length ? state.accounts.map(a => {
+      const stat = s.byAccount.find(x => x.id === a.id);
+      const base = state.settings.baseCurrency;
+      return `
+        <div class="list-item" data-drag-id="${a.id}" draggable="true">
+          <div style="display:flex; align-items:center;">
+            <span class="drag-handle" title="拖拽调整顺序">⋮⋮</span>
+            <div>
+              <strong>${esc(a.name)}</strong>
+              <span class="badge">股息预扣税 ${a.dividendTaxRate}%</span>
+              <div class="muted" style="font-size:12px;">
+                ${a.note ? esc(a.note) + ' · ' : ''}累计税后股息 ${fmtMoney(stat?.netDivBase || 0, base)}
+              </div>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="sm" onclick="window.__openAccountModal('${a.id}')">编辑</button>
+            <button type="button" class="sm danger" onclick="window.__deleteAccount('${a.id}')">删除</button>
+          </div>
+        </div>
+      `;
+    }).join('') : '<div class="muted" style="padding:12px 0;">暂未添加账户</div>';
+
+    const purHtml = state.purposes.map(p => `
+      <div class="list-item" data-drag-id="${p.id}" draggable="true">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="drag-handle" title="拖拽调整顺序" style="padding-right:0;">⋮⋮</span>
+          <span class="dot" style="background:${p.color}; width:12px; height:12px;"></span>
+          <strong>${esc(p.name)}</strong>
+        </div>
+        <div class="actions">
+          <button type="button" class="sm" onclick="window.__openPurposeModal('${p.id}')">编辑</button>
+          <button type="button" class="sm danger" onclick="window.__deletePurpose('${p.id}')">删除</button>
+        </div>
+      </div>
+    `).join('');
+
+    document.getElementById('settingsWrap').innerHTML = `
+      <div class="card">
+        <div class="viz-title"><span>投资账户与股息预扣税设置</span><button type="button" class="sm" onclick="window.__openAccountModal()">+ 新增</button></div>
+        <div id="accListWrap">${accHtml}</div>
+      </div>
+      <div class="card">
+        <div class="viz-title"><span>投资目的分类</span><button type="button" class="sm" onclick="window.__openPurposeModal()">+ 新增</button></div>
+        <div id="purListWrap">${purHtml}</div>
+      </div>
+    `;
+
+    bindDragReorder(document.getElementById('accListWrap'), () => state.accounts, () => render());
+    bindDragReorder(document.getElementById('purListWrap'), () => state.purposes, () => render());
+  }
+
+  // Modal Helper
+  const backdrop = document.getElementById('modalBackdrop');
+  const modalBox = document.getElementById('modalBox');
+  function openModal(html) {
+    modalBox.innerHTML = html;
+    backdrop.classList.add('open');
+  }
+  function closeModal() {
+    backdrop.classList.remove('open');
+    modalBox.innerHTML = '';
+  }
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+
+  // Account Modal
+  window.__openAccountModal = (accId = null) => {
+    const acc = accId ? state.accounts.find(a => a.id === accId) : null;
+    openModal(`
+      <div class="modal-head">
+        <h3>${acc ? '编辑账户' : '添加投资账户'}</h3>
+        <button type="button" class="ghost sm" onclick="window.__closeModal()">✕</button>
+      </div>
+      <form id="accForm" class="form-grid">
+        <div class="form-row full">
+          <label>账户名称</label>
+          <input name="name" required placeholder="例如：IBKR 美港股 / A股华泰 / 支付宝基金" value="${esc(acc?.name || '')}" />
+        </div>
+        <div class="form-row">
+          <label>股息预扣税率 (%)</label>
+          <input name="taxRate" type="number" step="0.01" min="0" max="100" required value="${acc ? acc.dividendTaxRate : 10}" />
+          <span class="form-hint">例如：非美居民美股通常 10%，无税填 0，部分账户 30%</span>
+        </div>
+        <div class="form-row">
+          <label>备注 (可选)</label>
+          <input name="note" placeholder="券商或用途说明" value="${esc(acc?.note || '')}" />
+        </div>
+        <div class="modal-foot form-row full" style="flex-direction:row;">
+          <button type="button" onclick="window.__closeModal()">取消</button>
+          <button type="submit" class="primary">保存</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('accForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = fd.get('name').trim();
+      const rate = Math.max(0, Math.min(100, Number(fd.get('taxRate')) || 0));
+      const note = fd.get('note').trim();
+      if (acc) {
+        acc.name = name; acc.dividendTaxRate = rate; acc.note = note;
+      } else {
+        state.accounts.push({ id: uid('acc'), name, dividendTaxRate: rate, note });
+      }
+      saveData(); closeModal(); render();
+    });
+  };
+
+  window.__deleteAccount = (accId) => {
+    const used = state.holdings.some(h => h.accountId === accId);
+    if (used) return alert('该账户下仍有持仓记录，请先删除或转移对应持仓后再删除账户。');
+    if (!confirm('确认删除该账户？')) return;
+    state.accounts = state.accounts.filter(a => a.id !== accId);
+    saveData(); render();
+  };
+
+  // Purpose Modal
+  window.__openPurposeModal = (purId = null) => {
+    const pur = purId ? state.purposes.find(p => p.id === purId) : null;
+    openModal(`
+      <div class="modal-head">
+        <h3>${pur ? '编辑投资目的' : '添加投资目的分类'}</h3>
+        <button type="button" class="ghost sm" onclick="window.__closeModal()">✕</button>
+      </div>
+      <form id="purForm" class="form-grid">
+        <div class="form-row">
+          <label>分类名称</label>
+          <input name="name" required placeholder="例如：高股息现金流" value="${esc(pur?.name || '')}" />
+        </div>
+        <div class="form-row">
+          <label>图表颜色</label>
+          <input name="color" type="color" value="${pur?.color || '#2563eb'}" style="height:36px; padding:2px;" />
+        </div>
+        <div class="modal-foot form-row full" style="flex-direction:row;">
+          <button type="button" onclick="window.__closeModal()">取消</button>
+          <button type="submit" class="primary">保存</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('purForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = fd.get('name').trim();
+      const color = fd.get('color');
+      if (pur) { pur.name = name; pur.color = color; }
+      else { state.purposes.push({ id: uid('pur'), name, color }); }
+      saveData(); closeModal(); render();
+    });
+  };
+
+  window.__deletePurpose = (purId) => {
+    if (state.purposes.length <= 1) return alert('至少保留一个投资目的分类。');
+    if (state.holdings.some(h => h.purposeId === purId)) return alert('仍有持仓使用此分类，请先调整对应持仓的分类。');
+    state.purposes = state.purposes.filter(p => p.id !== purId);
+    saveData(); render();
+  };
+
+  // Holding Modal (Create Holding + Optional Initial Buy, or Edit Holding)
+  window.__openHoldingModal = (holdingId = null) => {
+    if (!state.accounts.length) {
+      alert('请先创建至少一个投资账户（用于关联资产及股息预扣税率）。');
+      return window.__openAccountModal();
+    }
+    const h = holdingId ? state.holdings.find(x => x.id === holdingId) : null;
+    openModal(`
+      <div class="modal-head">
+        <h3>${h ? '编辑持仓信息' : '添加持仓'}</h3>
+        <button type="button" class="ghost sm" onclick="window.__closeModal()">✕</button>
+      </div>
+      <form id="holdingForm" class="form-grid">
+        <div class="form-row">
+          <label>所属账户</label>
+          <select name="accountId" required>
+            ${state.accounts.map(a => `<option value="${a.id}" ${h?.accountId === a.id ? 'selected' : ''}>${esc(a.name)} (税率 ${a.dividendTaxRate}%)</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>市场分类</label>
+          <select name="market" id="hmMarket" required>
+            ${MARKETS.map(m => `<option value="${m.name}" ${h?.market === m.name ? 'selected' : ''}>${m.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>代码 / 基金代码</label>
+          <input name="symbol" required placeholder="例如：AAPL / 00700 / 510300" value="${esc(h?.symbol || '')}" />
+        </div>
+        <div class="form-row">
+          <label>名称</label>
+          <input name="name" required placeholder="例如：苹果 / 腾讯控股 / 沪深300ETF" value="${esc(h?.name || '')}" />
+        </div>
+        <div class="form-row">
+          <label>交易币种</label>
+          <select name="currency" id="hmCurrency" required>
+            ${Object.entries(CURRENCIES).map(([c, info]) => `<option value="${c}" ${(h?.currency || 'USD') === c ? 'selected' : ''}>${c} - ${info.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>投资目的</label>
+          <select name="purposeId" required>
+            ${state.purposes.map(p => `<option value="${p.id}" ${h?.purposeId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+          </select>
+        </div>
+        ${!h ? `
+          <div class="form-row full" style="border-top:1px solid var(--border); padding-top:10px; margin-top:2px;">
+            <strong style="font-size:13px;">初始建仓数量与成本（选填，留空则仅创建标的）</strong>
+          </div>
+          <div class="form-row">
+            <label>初始持股 / 份额</label>
+            <input name="initShares" type="number" step="any" min="0" placeholder="例如：100" />
+          </div>
+          <div class="form-row">
+            <label>成本单价</label>
+            <input name="initPrice" type="number" step="any" min="0" placeholder="例如：180.5" />
+          </div>
+          <div class="form-row">
+            <label>手续费</label>
+            <input name="initFee" type="number" step="any" min="0" value="0" />
+          </div>
+          <div class="form-row">
+            <label>建仓日期</label>
+            <input name="initDate" type="date" value="${todayStr()}" />
+          </div>
+        ` : ''}
+        <div class="modal-foot form-row full" style="flex-direction:row; justify-content:space-between;">
+          <div>${h ? `<button type="button" class="danger" id="btnDelHolding">删除持仓</button>` : ''}</div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" onclick="window.__closeModal()">取消</button>
+            <button type="submit" class="primary">保存</button>
+          </div>
+        </div>
+      </form>
+    `);
+
+    const mSel = document.getElementById('hmMarket');
+    const cSel = document.getElementById('hmCurrency');
+    if (!h) {
+      const syncDefaultCcy = () => {
+        const mObj = MARKETS.find(x => x.name === mSel.value);
+        if (mObj) cSel.value = mObj.defaultCcy;
+      };
+      mSel.addEventListener('change', syncDefaultCcy);
+      syncDefaultCcy();
+    }
+
+    document.getElementById('btnDelHolding')?.addEventListener('click', () => {
+      if (!confirm(`确定删除持仓 ${h.symbol} 及其所有关联交易流水吗？`)) return;
+      state.transactions = state.transactions.filter(t => t.holdingId !== h.id);
+      state.holdings = state.holdings.filter(x => x.id !== h.id);
+      saveData(); closeModal(); render();
+    });
+
+    document.getElementById('holdingForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        accountId: fd.get('accountId'),
+        market: fd.get('market'),
+        symbol: fd.get('symbol').trim().toUpperCase(),
+        name: fd.get('name').trim(),
+        currency: fd.get('currency'),
+        purposeId: fd.get('purposeId')
+      };
+      if (h) {
+        Object.assign(h, payload);
+      } else {
+        const newId = uid('h');
+        state.holdings.push({ id: newId, ...payload, manualPrice: null, manualPriceUpdatedAt: null });
+        const initShares = Number(fd.get('initShares'));
+        const initPrice = Number(fd.get('initPrice'));
+        if (initShares > 0 && !isNaN(initPrice)) {
+          const fee = Number(fd.get('initFee')) || 0;
+          state.transactions.push({
+            id: uid('tx'),
+            holdingId: newId,
+            type: 'BUY',
+            date: fd.get('initDate') || todayStr(),
+            shares: initShares,
+            price: initPrice,
+            fee,
+            grossAmount: round2(initShares * initPrice),
+            taxAmount: 0,
+            netAmount: round2(initShares * initPrice + fee),
+            note: '初始持仓'
+          });
+        }
+      }
+      saveData(); closeModal(); render();
+    });
+  };
+
+  // Transaction Modal
+  window.__openTxModal = (presetHoldingId = null, editTxId = null) => {
+    if (!state.holdings.length) {
+      alert('请先添加至少一个持仓标的，再记录后续交易。');
+      return window.__openHoldingModal();
+    }
+    const tx = editTxId ? state.transactions.find(t => t.id === editTxId) : null;
+    const activeHoldingId = tx?.holdingId || presetHoldingId || state.holdings[0].id;
+
+    openModal(`
+      <div class="modal-head">
+        <h3>${tx ? '编辑交易记录' : '记录单笔交易'}</h3>
+        <button type="button" class="ghost sm" onclick="window.__closeModal()">✕</button>
+      </div>
+      <form id="txForm" class="form-grid">
+        <div class="form-row full">
+          <label>选择持仓标的</label>
+          <select name="holdingId" id="txHolding" required>
+            ${state.holdings.map(h => {
+              const acc = state.accounts.find(a => a.id === h.accountId);
+              return `<option value="${h.id}" ${h.id === activeHoldingId ? 'selected' : ''}>${esc(h.symbol)} - ${esc(h.name)} [${esc(acc?.name || '')} · ${h.currency}]</option>`;
+            }).join('')}
+          </select>
+        </div>
+        <div class="form-row">
+          <label>交易类型</label>
+          <select name="type" id="txType" required>
+            <option value="BUY" ${(tx?.type || 'BUY') === 'BUY' ? 'selected' : ''}>买入 (BUY)</option>
+            <option value="SELL" ${tx?.type === 'SELL' ? 'selected' : ''}>卖出 (SELL)</option>
+            <option value="DIVIDEND" ${tx?.type === 'DIVIDEND' ? 'selected' : ''}>股息 / 分红 (冲减摊薄成本)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>日期</label>
+          <input name="date" type="date" required value="${tx?.date || todayStr()}" />
+        </div>
+
+        <!-- Trade fields -->
+        <div class="form-row trade-field">
+          <label>成交数量 (股/份)</label>
+          <input name="shares" type="number" step="any" min="0" value="${tx?.shares || ''}" />
+        </div>
+        <div class="form-row trade-field">
+          <label>成交单价</label>
+          <input name="price" type="number" step="any" min="0" value="${tx?.price ?? ''}" />
+        </div>
+        <div class="form-row trade-field">
+          <label>手续费 / 税费</label>
+          <input name="fee" type="number" step="any" min="0" value="${tx?.fee ?? 0}" />
+        </div>
+
+        <!-- Dividend fields -->
+        <div class="form-row div-field hidden">
+          <label>税前股息总额</label>
+          <input name="grossAmount" id="txGrossDiv" type="number" step="any" min="0" value="${tx?.grossAmount || ''}" />
+        </div>
+        <div class="form-row div-field hidden">
+          <label>预扣税额 <span id="txTaxHint" class="muted" style="font-weight:400;"></span></label>
+          <input name="taxAmount" id="txTaxDiv" type="number" step="any" min="0" value="${tx?.taxAmount ?? 0}" />
+        </div>
+        <div class="form-row div-field hidden">
+          <label>税后实得股息 (自动冲减成本)</label>
+          <input id="txNetDivPreview" disabled style="background:#f9fafb; font-weight:600; color:var(--red);" />
+        </div>
+
+        <div class="form-row full">
+          <label>备注 (可选)</label>
+          <input name="note" placeholder="例如：定投 / 季度派息 / 减仓止盈" value="${esc(tx?.note || '')}" />
+        </div>
+        <div class="modal-foot form-row full" style="flex-direction:row;">
+          <button type="button" onclick="window.__closeModal()">取消</button>
+          <button type="submit" class="primary">保存交易</button>
+        </div>
+      </form>
+    `);
+
+    const typeSel = document.getElementById('txType');
+    const hSel = document.getElementById('txHolding');
+    const grossEl = document.getElementById('txGrossDiv');
+    const taxEl = document.getElementById('txTaxDiv');
+    const netEl = document.getElementById('txNetDivPreview');
+    const taxHint = document.getElementById('txTaxHint');
+
+    function getSelectedTaxRate() {
+      const h = state.holdings.find(x => x.id === hSel.value);
+      const acc = h ? state.accounts.find(a => a.id === h.accountId) : null;
+      return acc ? Number(acc.dividendTaxRate) || 0 : 0;
+    }
+
+    function updateDivPreview(recalcTax = false) {
+      const rate = getSelectedTaxRate();
+      taxHint.textContent = `(账户默认 ${rate}%)`;
+      const gross = Number(grossEl.value) || 0;
+      if (recalcTax) taxEl.value = round2((gross * rate) / 100);
+      const tax = Number(taxEl.value) || 0;
+      netEl.value = round2(gross - tax);
+    }
+
+    function syncFields() {
+      const isDiv = typeSel.value === 'DIVIDEND';
+      modalBox.querySelectorAll('.trade-field').forEach(el => el.classList.toggle('hidden', isDiv));
+      modalBox.querySelectorAll('.div-field').forEach(el => el.classList.toggle('hidden', !isDiv));
+      if (isDiv) updateDivPreview(!tx);
+    }
+
+    typeSel.addEventListener('change', syncFields);
+    hSel.addEventListener('change', () => updateDivPreview(true));
+    grossEl.addEventListener('input', () => updateDivPreview(true));
+    taxEl.addEventListener('input', () => updateDivPreview(false));
+    syncFields();
+
+    document.getElementById('txForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const holdingId = fd.get('holdingId');
+      const type = fd.get('type');
+      const date = fd.get('date');
+      const note = fd.get('note').trim();
+
+      let record;
+      if (type === 'DIVIDEND') {
+        const grossAmount = Number(fd.get('grossAmount')) || 0;
+        const taxAmount = Number(fd.get('taxAmount')) || 0;
+        if (grossAmount <= 0) return alert('请输入大于 0 的税前股息金额。');
+        record = {
+          id: tx?.id || uid('tx'),
+          holdingId, type, date, shares: 0, price: 0, fee: 0,
+          grossAmount: round2(grossAmount),
+          taxAmount: round2(taxAmount),
+          netAmount: round2(grossAmount - taxAmount),
+          note
+        };
+      } else {
+        const shares = Number(fd.get('shares')) || 0;
+        const price = Number(fd.get('price'));
+        const fee = Number(fd.get('fee')) || 0;
+        if (shares <= 0 || isNaN(price) || price < 0) return alert('请输入有效的数量和单价。');
+        if (type === 'SELL') {
+          const st = computeHoldingStats(state.holdings.find(x => x.id === holdingId));
+          const prevOwnSell = (tx && tx.type === 'SELL' && tx.holdingId === holdingId) ? tx.shares : 0;
+          if (shares > st.shares + prevOwnSell + 1e-6) {
+            return alert(`卖出数量 (${shares}) 超过当前持仓可用数量 (${fmtQty(st.shares + prevOwnSell)})。`);
+          }
+        }
+        const grossAmount = round2(shares * price);
+        const netAmount = type === 'BUY' ? round2(grossAmount + fee) : round2(grossAmount - fee);
+        record = {
+          id: tx?.id || uid('tx'),
+          holdingId, type, date, shares, price, fee,
+          grossAmount, taxAmount: 0, netAmount, note
+        };
+      }
+
+      if (tx) Object.assign(tx, record);
+      else state.transactions.push(record);
+
+      saveData(); closeModal(); render();
+    });
+  };
+
+  window.__deleteTx = (txId) => {
+    if (!confirm('确认删除这条交易记录？持仓成本将自动重新计算。')) return;
+    state.transactions = state.transactions.filter(t => t.id !== txId);
+    saveData(); render();
+  };
+
+  // FX Rates Modal
+  function openFxModal() {
+    const rates = state.settings.fxRatesToCNY;
+    openModal(`
+      <div class="modal-head">
+        <h3>汇率设置（相对人民币 CNY）</h3>
+        <button type="button" class="ghost sm" onclick="window.__closeModal()">✕</button>
+      </div>
+      <p class="muted" style="margin:0 0 12px; font-size:12.5px;">
+        设置各币种兑换 CNY 的汇率，系统会自动跨币种换算并估算任意单一本位币总资产。
+      </p>
+      <form id="fxForm" class="form-grid">
+        ${Object.entries(CURRENCIES).filter(([c]) => c !== 'CNY').map(([code, info]) => `
+          <div class="form-row">
+            <label>1 ${code} (${info.name}) = ? CNY</label>
+            <input name="${code}" type="number" step="any" min="0.0001" required value="${rates[code] || 1}" />
+          </div>
+        `).join('')}
+        <div class="modal-foot form-row full" style="flex-direction:row;">
+          <button type="button" onclick="window.__closeModal()">取消</button>
+          <button type="submit" class="primary">保存汇率</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('fxForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      for (const [k, v] of fd.entries()) {
+        const val = Number(v);
+        if (val > 0) state.settings.fxRatesToCNY[k] = val;
+      }
+      saveData(); closeModal(); render();
+    });
+  }
+
+  // Discreet Manual Price Update Modal
+  function openManualPriceModal() {
+    const active = state.holdings.filter(h => computeHoldingStats(h).shares > 0);
+    if (!active.length) return alert('当前没有在途持仓。');
+    openModal(`
+      <div class="modal-head">
+        <h3>定期手动更新现价（估值参考）</h3>
+        <button type="button" class="ghost sm" onclick="window.__closeModal()">✕</button>
+      </div>
+      <p class="muted" style="margin:0 0 12px; font-size:12.5px;">
+        填入当前市价或基金净值后，勾选底部“显示参考市值与未实现收益”即可查看浮盈；留空则不显示。
+      </p>
+      <form id="priceForm">
+        <div style="max-height:50vh; overflow-y:auto;">
+          ${active.map(h => `
+            <div class="list-item">
+              <div>
+                <strong>${esc(h.symbol)}</strong> <span class="muted">${esc(h.name)}</span>
+                <div class="muted" style="font-size:11.5px;">${h.market} · ${h.currency} ${h.manualPriceUpdatedAt ? '· 上次更新 ' + h.manualPriceUpdatedAt.slice(0, 10) : ''}</div>
+              </div>
+              <input name="${h.id}" type="number" step="any" min="0" placeholder="现价 (${h.currency})" value="${h.manualPrice ?? ''}" style="width:130px; text-align:right;" />
+            </div>
+          `).join('')}
+        </div>
+        <div class="modal-foot">
+          <button type="button" onclick="window.__closeModal()">取消</button>
+          <button type="submit" class="primary">保存并显示估值</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('priceForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const now = new Date().toISOString();
+      for (const [id, rawVal] of fd.entries()) {
+        const h = state.holdings.find(x => x.id === id);
+        if (!h) continue;
+        const trimmed = String(rawVal).trim();
+        if (trimmed === '') {
+          h.manualPrice = null;
+          h.manualPriceUpdatedAt = null;
+        } else {
+          h.manualPrice = Number(trimmed);
+          h.manualPriceUpdatedAt = now;
+        }
+      }
+      state.settings.showValuation = true;
+      saveData(); closeModal(); render();
+    });
+  }
+
+  // Demo Data & Clear Data
+  function loadDemoData() {
+    state = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      settings: {
+        baseCurrency: 'CNY',
+        fxRatesToCNY: { CNY: 1, USD: 7.25, HKD: 0.93, EUR: 7.85, JPY: 0.048, SGD: 5.40 },
+        showValuation: false,
+        showClosedPositions: false
+      },
+      purposes: [
+        { id: 'pur_cashflow', name: '现金流类', color: '#0ea5e9' },
+        { id: 'pur_growth', name: '长期增长类', color: '#8b5cf6' },
+        { id: 'pur_core', name: '稳健配置类', color: '#10b981' }
+      ],
+      accounts: [
+        { id: 'acc_ibkr', name: 'IBKR 综合户', dividendTaxRate: 10, note: '美股10%预扣税' },
+        { id: 'acc_hk', name: '港股通 / 香港券商', dividendTaxRate: 20, note: '红利税参考20%' },
+        { id: 'acc_cn', name: 'A股及场外基金', dividendTaxRate: 0, note: '长期持有免红利税' }
+      ],
+      holdings: [
+        { id: 'h_schd', accountId: 'acc_ibkr', symbol: 'SCHD', name: '美国红利股ETF', market: '美股', currency: 'USD', purposeId: 'pur_cashflow', manualPrice: 28.9, manualPriceUpdatedAt: '2026-12-01' },
+        { id: 'h_qqq', accountId: 'acc_ibkr', symbol: 'QQQM', name: '纳斯达克100 ETF', market: '美股', currency: 'USD', purposeId: 'pur_growth', manualPrice: 215, manualPriceUpdatedAt: '2026-12-01' },
+        { id: 'h_00700', accountId: 'acc_hk', symbol: '00700', name: '腾讯控股', market: '港股', currency: 'HKD', purposeId: 'pur_growth', manualPrice: 410, manualPriceUpdatedAt: '2026-12-01' },
+        { id: 'h_600900', accountId: 'acc_cn', symbol: '600900', name: '长江电力', market: 'A股', currency: 'CNY', purposeId: 'pur_cashflow', manualPrice: 29.2, manualPriceUpdatedAt: '2026-12-01' },
+        { id: 'h_fund', accountId: 'acc_cn', symbol: '000311', name: '景顺长城沪深300增强', market: '公募基金', currency: 'CNY', purposeId: 'pur_core', manualPrice: 2.35, manualPriceUpdatedAt: '2026-12-01' }
+      ],
+      transactions: [
+        { id: 'tx_1', holdingId: 'h_schd', type: 'BUY', date: '2026-01-15', shares: 200, price: 27.5, fee: 1, grossAmount: 5500, taxAmount: 0, netAmount: 5501, note: '首次建仓' },
+        { id: 'tx_2', holdingId: 'h_schd', type: 'DIVIDEND', date: '2026-06-25', shares: 0, price: 0, fee: 0, grossAmount: 52, taxAmount: 5.2, netAmount: 46.8, note: 'Q2 季度派息' },
+        { id: 'tx_3', holdingId: 'h_schd', type: 'DIVIDEND', date: '2026-09-28', shares: 0, price: 0, fee: 0, grossAmount: 55, taxAmount: 5.5, netAmount: 49.5, note: 'Q3 季度派息' },
+        { id: 'tx_4', holdingId: 'h_qqq', type: 'BUY', date: '2026-02-10', shares: 30, price: 195, fee: 1, grossAmount: 5850, taxAmount: 0, netAmount: 5851, note: '定投买入' },
+        { id: 'tx_5', holdingId: 'h_00700', type: 'BUY', date: '2026-03-05', shares: 100, price: 360, fee: 45, grossAmount: 36000, taxAmount: 0, netAmount: 36045, note: '建仓' },
+        { id: 'tx_6', holdingId: 'h_00700', type: 'DIVIDEND', date: '2026-05-20', shares: 0, price: 0, fee: 0, grossAmount: 340, taxAmount: 68, netAmount: 272, note: '年度派息' },
+        { id: 'tx_7', holdingId: 'h_600900', type: 'BUY', date: '2026-01-20', shares: 1500, price: 27.8, fee: 12, grossAmount: 41700, taxAmount: 0, netAmount: 41712, note: '收息底仓' },
+        { id: 'tx_8', holdingId: 'h_600900', type: 'DIVIDEND', date: '2026-07-18', shares: 0, price: 0, fee: 0, grossAmount: 1230, taxAmount: 0, netAmount: 1230, note: '年度分红' },
+        { id: 'tx_9', holdingId: 'h_fund', type: 'BUY', date: '2026-04-01', shares: 10000, price: 2.15, fee: 32, grossAmount: 21500, taxAmount: 0, netAmount: 21532, note: '指数定投' }
+      ]
+    };
+    saveData();
+    render();
+  }
+
+  window.__clearAllData = () => {
+    if (!confirm('确认清空全部账户、持仓与交易记录吗？建议先导出 JSON 备份。')) return;
+    state = DEFAULT_DATA();
+    saveData();
+    render();
+  };
+
+  window.__closeModal = closeModal;
+
+  // Event Bindings
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      ['holdings', 'transactions', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== activeTab);
+      });
+      render();
+    });
+  });
+
+  document.getElementById('baseCurrencySelect').addEventListener('change', (e) => {
+    state.settings.baseCurrency = e.target.value;
+    saveData();
+    render();
+  });
+
+  document.getElementById('btnFxRates').addEventListener('click', openFxModal);
+  document.getElementById('btnAddHolding').addEventListener('click', () => window.__openHoldingModal());
+  document.getElementById('btnAddTx').addEventListener('click', () => window.__openTxModal());
+  document.getElementById('btnManualPrices').addEventListener('click', openManualPriceModal);
+  document.getElementById('toggleValuation').addEventListener('change', (e) => {
+    state.settings.showValuation = e.target.checked;
+    saveData();
+    render();
+  });
+
+  // JSON Export / Import & Optional File System Access Binding
+  document.getElementById('btnExport').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'portfolio-data.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById('btnImport').addEventListener('click', () => {
+    document.getElementById('fileImportInput').click();
+  });
+
+  document.getElementById('fileImportInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      state = normalizeData(parsed);
+      saveData();
+      render();
+    } catch (err) {
+      alert('JSON 文件格式无效：' + err.message);
+    }
+    e.target.value = '';
+  });
+
+
+  initStorage();
+
+  // PWA offline cache. GitHub Pages serves HTTPS, so this works online.
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+        console.warn('Service Worker 注册失败：', err);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
